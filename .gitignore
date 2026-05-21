@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+
+chroma_db2/
+
+*.log
+
+.env
+.venv/
+venv/
+env/
+
+.DS_Store
+Thumbs.db
+
+.playwright-mcp/

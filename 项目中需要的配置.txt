@@ -1,0 +1,111 @@
+-- 创建数据库
+CREATE DATABASE factory_kb;
+-- factory_kb_init.sql
+USE factory_kb;
+
+-- 租户信息表
+CREATE TABLE tenants (
+  tenant_id VARCHAR(20) PRIMARY KEY,
+  name VARCHAR(50) NOT NULL,
+  industry VARCHAR(30)
+);
+
+-- 工厂层级表
+CREATE TABLE plants (
+  plant_id VARCHAR(20) PRIMARY KEY,
+  tenant_id VARCHAR(20) NOT NULL,
+  name VARCHAR(50) NOT NULL,
+  location VARCHAR(50),
+  FOREIGN KEY (tenant_id) REFERENCES tenants(tenant_id)
+);
+
+-- 产线设备表
+CREATE TABLE production_lines (
+  line_id VARCHAR(20) PRIMARY KEY,
+  plant_id VARCHAR(20) NOT NULL,
+  name VARCHAR(50) NOT NULL,
+  product_type VARCHAR(30),
+  FOREIGN KEY (plant_id) REFERENCES plants(plant_id)
+);
+
+-- 核心工艺参数表
+CREATE TABLE device_parameters (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  line_id VARCHAR(20) NOT NULL,
+  device_name VARCHAR(50) NOT NULL,
+  parameter VARCHAR(50) NOT NULL,
+  value FLOAT NOT NULL,
+  tolerance VARCHAR(20),
+  last_updated DATETIME DEFAULT CURRENT_TIMESTAMP,
+  sensitivity ENUM('公开', '内部', '机密') DEFAULT '内部',
+  FOREIGN KEY (line_id) REFERENCES production_lines(line_id)
+);
+
+-- 故障知识库
+CREATE TABLE fault_knowledge (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tenant_id VARCHAR(20) NOT NULL,
+  device_type VARCHAR(50) NOT NULL,
+  code VARCHAR(20) NOT NULL,
+  description TEXT NOT NULL,
+  solution TEXT NOT NULL,
+  severity ENUM('低', '中', '高'),
+  FOREIGN KEY (tenant_id) REFERENCES tenants(tenant_id)
+);
+
+-- 工艺文档元数据
+CREATE TABLE process_documents (
+  doc_id VARCHAR(30) PRIMARY KEY,
+  line_id VARCHAR(20) NOT NULL,
+  title VARCHAR(100) NOT NULL,
+  category ENUM('标准', '图纸', '配方'),
+  storage_path VARCHAR(200),
+  access_level ENUM('操作员', '工程师', '专家'),
+  FOREIGN KEY (line_id) REFERENCES production_lines(line_id)
+);
+
+-- 插入示例数据
+# 租户
+INSERT INTO tenants VALUES
+('tenant_A', '未来新能源汽车', 'EV制造'),
+('tenant_B', '长城重工', '工程机械');
+#
+INSERT INTO plants VALUES
+('plant_A1', 'tenant_A', '深圳电池工厂', '广东深圳');
+
+INSERT INTO production_lines VALUES
+('line_a1', 'plant_A1', '电池模组产线', '锂电池'),
+('line_a2', 'plant_A1', '电芯封装线', '电芯');
+#  设备参数表
+INSERT INTO device_parameters (line_id, device_name, parameter, value, tolerance, sensitivity) VALUES
+('line_a1', '激光焊接机', '焊接温度', 385.5, '±2°C', '机密'),
+('line_a1', '电解液注入机', '注液压力', 2.35, '±0.05MPa', '机密'),
+('line_a2', '真空封装机', '真空度', 0.005, '≤0.01Pa', '机密');
+#  故障知识表
+INSERT INTO fault_knowledge VALUES
+(null, 'tenant_A', '激光焊接机', 'F0012', '焊缝气孔率超标', '1.检查保护气体纯度\n2.校准聚焦镜位置', '中'),
+(null, 'tenant_A', '化成设备', 'F110', '温度控制异常', '1.检查热电偶\n2.PID参数校准', '高');
+# 流程文档
+INSERT INTO process_documents VALUES
+('DOC-2023-085', 'line_a1', '电池冷焊工艺标准V2.3', '标准', '/docs/standards/085.pdf', '专家'),
+('DOC-2023-102', 'line_a2', '电芯封装压力曲线', '图纸', '/docs/blueprints/102.dwg', '工程师');
+
+
+
+#  安装项目需要的包--- requirements.txt 自己创建个虚拟环境
+# 启动前端项目app_frontend.py，启动后端运行app_backend.py，
+前端启动方式：
+streamlit run D:\大模型应用学习\基于Langchain的智慧工厂知识助手实战\智慧\app_frontend.py
+后端可以直接右键运行：
+app_backend.py
+测试：
+激光焊接机的设备信息
+电梯主要技术参数
+激光焊接机的焊接温度
+电梯的基本功能
+化成设备的温度控制异常怎么办
+#  注意在产线line_a2
+真空封装机的真空度
+
+
+
